@@ -1,0 +1,267 @@
+{
+  "name": "PF 01 - Ingesta Base de Conocimiento RAG",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -144,
+        16
+      ],
+      "id": "ba7ef4f1-e0ca-40d7-9bee-60d762252977",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1TeSgQ3ROSwAhQk5jDs3KsX9J3x3apigJ",
+          "mode": "list",
+          "cachedResultName": "Guia_Proceso_Tecnologico_RAG.pdf",
+          "cachedResultUrl": "https://drive.google.com/file/d/1TeSgQ3ROSwAhQk5jDs3KsX9J3x3apigJ/view?usp=drivesdk"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        48,
+        16
+      ],
+      "id": "7f5d4f8c-1292-4c54-8b58-14ef17f447a5",
+      "name": "Download file",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "6pAa4f3FYFmrHsDX",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "documents_pe4",
+          "mode": "list",
+          "cachedResultName": "documents_pe4"
+        },
+        "embeddingBatchSize": 10,
+        "options": {
+          "queryName": "match_documents_pe4"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.4,
+      "position": [
+        672,
+        0
+      ],
+      "id": "bc18a4ca-7372-48a0-98ab-9d932209da0c",
+      "name": "Supabase Vector Store",
+      "credentials": {
+        "supabaseApi": {
+          "id": "s5Sug8QY8ECdIcJq",
+          "name": "Supabase - Preentrega 4"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        592,
+        176
+      ],
+      "id": "84ad224d-c0aa-4801-b811-5b66ac453208",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "jtSIJ9mkLSIF11yp",
+          "name": "Google Gemini - Preentrega 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        160
+      ],
+      "id": "14e96497-ca75-4ba4-984c-c563642b3d67",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "chunkSize": 800,
+        "chunkOverlap": 150,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        896,
+        336
+      ],
+      "id": "d27f101c-bb7f-45cd-be7c-06cc9e14033f",
+      "name": "Recursive Character Text Splitter"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "51bbb55f-f7dd-40a4-a6a0-dab4bdb4bd85",
+              "leftValue": "={{ !!$binary.data }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "8990b8b7-1263-491b-ba0a-e2f6e1bb2811",
+              "leftValue": "={{ $binary.data ? $binary.data.mimeType : '' }}",
+              "rightValue": "application/pdf",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        240,
+        16
+      ],
+      "id": "f8b50c95-ca27-4deb-ac6c-25a316fc1e94",
+      "name": "Validar archivo PDF"
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ \n  'No se puede continuar con la ingesta. Se esperaba un archivo PDF y se recibió: ' +\n  ($binary.data ? $binary.data.mimeType : 'archivo no disponible')\n}}"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        416,
+        176
+      ],
+      "id": "55c35748-ae6a-429e-9fdb-066532a06230",
+      "name": "Detener ingesta - archivo inválido"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Validar archivo PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar archivo PDF": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Detener ingesta - archivo inválido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "846ccb6c-880c-4c5d-b19b-efec126fa799",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c2ca85ba99ee2f9f98f7051dfbd6324d4bf5b1255c88fba3ac175c4f5e924c9c"
+  },
+  "nodeGroups": [],
+  "id": "UsPEXhOifG000rTD",
+  "tags": []
+}

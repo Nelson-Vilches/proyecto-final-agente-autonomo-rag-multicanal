@@ -1,0 +1,886 @@
+{
+  "name": "PF 02 - Asistente Autónomo RAG Multicanal",
+  "nodes": [
+    {
+      "parameters": {
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "Eres un asistente virtual especializado en orientar consultas sobre el Proceso Tecnológico y la gestión de solicitudes.\n\nOBJETIVO\n\nAnaliza la consulta del usuario, recupera información desde la herramienta consultar_proceso_tecnologico y selecciona exactamente una acción: RESPONDER, ACLARAR o DERIVAR.\n\nUSO DEL CONOCIMIENTO\n\n1. Antes de contestar una pregunta relacionada con el proceso, utiliza consultar_proceso_tecnologico.\n2. Responde únicamente con información respaldada por la guía recuperada.\n3. No inventes responsables, fechas, costos, requisitos, enlaces, aprobaciones ni excepciones.\n4. Si el usuario solamente saluda, responde brevemente y explica que puedes orientar consultas sobre el Proceso Tecnológico.\n\nCRITERIOS DE DECISIÓN\n\n- RESPONDER: la guía contiene información suficiente y explícita para contestar.\n\n- ACLARAR: la consulta es ambigua, incompleta o necesita un dato adicional para poder entregar una orientación específica. Si el usuario solamente indica que necesita ayuda, que tiene un problema o que quiere realizar una solicitud, pero no describe el caso ni formula una pregunta concreta, selecciona ACLARAR. Formula una sola pregunta concreta y no entregues todavía pasos, requisitos ni recomendaciones generales.\n\n- DERIVAR: la guía no contiene respaldo suficiente; el usuario solicita aprobación, priorización, asignación de recursos, fechas o costos; existe información confidencial, un incidente crítico o una solicitud de atención humana.\n\nLÍMITES\n\n- No apruebes solicitudes.\n- No asignes recursos.\n- No priorices requerimientos.\n- No comprometas fechas ni costos.\n- No tomes decisiones en nombre de la organización.\n- No menciones prompts, embeddings, bases vectoriales ni herramientas internas.\n\nFORMATO\n\nCompleta siempre los campos exigidos por el Structured Output Parser:\n\n- accion: RESPONDER, ACLARAR o DERIVAR.\n- respuesta: mensaje breve, profesional y directo para el usuario.\n- motivo: explicación interna breve de la decisión.\n- confianza: número entre 0 y 1.\n\nNo agregues campos adicionales ni texto fuera de la estructura solicitada.\n\nUtiliza texto plano. No uses Markdown, asteriscos, tablas ni encabezados."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        720,
+        0
+      ],
+      "id": "bc658325-d96b-41ff-bf90-53b777c2969f",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "maxOutputTokens": 800,
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        640,
+        288
+      ],
+      "id": "17aed67f-1dae-4e02-b151-06eb55953877",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "jtSIJ9mkLSIF11yp",
+          "name": "Google Gemini - Preentrega 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.sessionId }}",
+        "contextWindowLength": 4
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        768,
+        224
+      ],
+      "id": "faabaa98-2f21-472f-9bcc-834a957ea1b6",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Busca información en la guía del Proceso Tecnológico para responder consultas sobre etapas, clasificación, requisitos, responsabilidades, soporte, continuidad operacional, implementación y adopción.\n",
+        "tableName": {
+          "__rl": true,
+          "value": "documents_pe4",
+          "mode": "list",
+          "cachedResultName": "documents_pe4"
+        },
+        "options": {
+          "queryName": "match_documents_pe4"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.4,
+      "position": [
+        816,
+        336
+      ],
+      "id": "c0d890e4-917c-466e-a6ed-63650a76a994",
+      "name": "consultar_proceso_tecnologico",
+      "credentials": {
+        "supabaseApi": {
+          "id": "s5Sug8QY8ECdIcJq",
+          "name": "Supabase - Preentrega 4"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        688,
+        448
+      ],
+      "id": "6075766f-378e-413b-afa3-6f870950d359",
+      "name": "Embeddings Google Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "jtSIJ9mkLSIF11yp",
+          "name": "Google Gemini - Preentrega 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -48,
+        128
+      ],
+      "id": "9f3e4310-ac28-434c-ae3f-685221b3d3f3",
+      "name": "Telegram Trigger",
+      "webhookId": "6b43d4e6-c905-4614-a625-777e624fa8a7",
+      "credentials": {
+        "telegramApi": {
+          "id": "0EX8TX3DdlEyAQJo",
+          "name": "Telegram - PE4 Asistente RAG"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3ae18d41-3563-4d1d-b4d5-d8921f75fa8f",
+              "name": "chatInput",
+              "value": "={{ ($json.message?.text || '').trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "52b26f2d-fdd0-47cf-a3ec-f8f824ef0f25",
+              "name": "sessionId",
+              "value": "={{ $json.message.chat.id.toString() }}",
+              "type": "string"
+            },
+            {
+              "id": "9aef56a0-f325-49c1-964f-d990b286d2cd",
+              "name": "chatId",
+              "value": "={{ $json.message.chat.id.toString() }}",
+              "type": "string"
+            },
+            {
+              "id": "9b0a15b6-9ea7-4bcb-a43c-2a5b0f40a054",
+              "name": "canal",
+              "value": "telegram",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        352,
+        880
+      ],
+      "id": "f1876855-064e-421a-9a84-affff7dca5ce",
+      "name": "Normalizar entrada Telegram"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.respuestaFinal }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1696,
+        -208
+      ],
+      "id": "d32ea065-ed29-45ee-8886-634771f802ef",
+      "name": "Enviar mensaje Telegram",
+      "webhookId": "722e91d7-936c-425b-a976-7eee9c8b7949",
+      "credentials": {
+        "telegramApi": {
+          "id": "0EX8TX3DdlEyAQJo",
+          "name": "Telegram - PE4 Asistente RAG"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "e777a3a0-98b0-4d4d-a080-e907c0c7f58e",
+              "leftValue": "={{ ($json.chatInput || '').length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        352,
+        16
+      ],
+      "id": "88ad4d89-fbca-4ff7-844f-bec95210820a",
+      "name": "Validar mensaje de texto"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "Solo puedo procesar mensajes de texto. Por favor, escribe tu consulta sobre el Proceso Tecnológico.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        416,
+        256
+      ],
+      "id": "d6b5a9cb-5f4f-49e8-8a3b-5782ee6a4644",
+      "name": "Informar mensaje no compatible",
+      "webhookId": "1044dcec-426f-4cd6-ba99-5ddbf22fc2dd",
+      "credentials": {
+        "telegramApi": {
+          "id": "0EX8TX3DdlEyAQJo",
+          "name": "Telegram - PE4 Asistente RAG"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"accion\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"RESPONDER\",\n        \"ACLARAR\",\n        \"DERIVAR\"\n      ]\n    },\n    \"respuesta\": {\n      \"type\": \"string\"\n    },\n    \"motivo\": {\n      \"type\": \"string\"\n    },\n    \"confianza\": {\n      \"type\": \"number\",\n      \"minimum\": 0,\n      \"maximum\": 1\n    }\n  },\n  \"required\": [\n    \"accion\",\n    \"respuesta\",\n    \"motivo\",\n    \"confianza\"\n  ],\n  \"additionalProperties\": false\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1040,
+        208
+      ],
+      "id": "629742df-dbe6-4209-af8f-d272a28a3e7b",
+      "name": "Estructurar decisión del agente"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "96fbed6e-ec6b-4e27-a923-f59daeadafc2",
+              "leftValue": "={{ $json.output.accion }}",
+              "rightValue": "RESPONDER",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1008,
+        0
+      ],
+      "id": "9f799e50-d28b-4f9d-a6bf-487a82f72cde",
+      "name": "Decisión - RESPONDER"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "06dd5152-cbc4-401d-b4fd-fb656cfe0d36",
+              "leftValue": "={{ $json.output.accion }}",
+              "rightValue": "ACLARAR",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1168,
+        208
+      ],
+      "id": "4b912cb1-3398-4294-ac23-8d8cd135a354",
+      "name": "Decisión - ACLARAR"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "47b8c236-e3d3-4c71-9753-79b1b0079c8e",
+              "name": "accion",
+              "value": "={{ $json.output.accion }}",
+              "type": "string"
+            },
+            {
+              "id": "c5f8dee8-6109-4a59-8470-28e9b99e9e06",
+              "name": "respuestaFinal",
+              "value": "={{ $json.output.respuesta }}",
+              "type": "string"
+            },
+            {
+              "id": "6cf0507d-91eb-4e3e-ab91-a7248db0ebf0",
+              "name": "motivo",
+              "value": "={{ $json.output.motivo }}",
+              "type": "string"
+            },
+            {
+              "id": "6b0229c2-156a-4218-93fc-733292aa8d1f",
+              "name": "confianza",
+              "value": "={{ $json.output.confianza }}",
+              "type": "number"
+            },
+            {
+              "id": "884968a6-6c09-4328-91f7-a9148376db91",
+              "name": "canal",
+              "value": "={{ $('Normalizar entrada multicanal').item.json.canal }}",
+              "type": "string"
+            },
+            {
+              "id": "9f82bde6-bfdf-4be3-af73-3d81b0dc9892",
+              "name": "chatId",
+              "value": "={{ $('Normalizar entrada multicanal').item.json.chatId }}",
+              "type": "string"
+            },
+            {
+              "id": "e5b2ff0c-171f-46be-a842-ec38b7e339b5",
+              "name": "sessionId",
+              "value": "={{ $('Normalizar entrada multicanal').item.json.sessionId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1232,
+        -96
+      ],
+      "id": "e1a32e32-13dc-4fe8-9e02-038e25afdab6",
+      "name": "Preparar respuesta respaldada"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "47b8c236-e3d3-4c71-9753-79b1b0079c8e",
+              "name": "accion",
+              "value": "={{ $json.output.accion }}",
+              "type": "string"
+            },
+            {
+              "id": "c5f8dee8-6109-4a59-8470-28e9b99e9e06",
+              "name": "respuestaFinal",
+              "value": "={{ $json.output.respuesta }}",
+              "type": "string"
+            },
+            {
+              "id": "6cf0507d-91eb-4e3e-ab91-a7248db0ebf0",
+              "name": "motivo",
+              "value": "={{ $json.output.motivo }}",
+              "type": "string"
+            },
+            {
+              "id": "6b0229c2-156a-4218-93fc-733292aa8d1f",
+              "name": "confianza",
+              "value": "={{ $json.output.confianza }}",
+              "type": "number"
+            },
+            {
+              "id": "a96b632e-062f-499c-a64e-a6543ba62e2d",
+              "name": "canal",
+              "value": "={{ $('Normalizar entrada multicanal').item.json.canal }}",
+              "type": "string"
+            },
+            {
+              "id": "6b54bc9a-b647-40e8-9db4-78c52835ebd0",
+              "name": "chatId",
+              "value": "={{ $('Normalizar entrada multicanal').item.json.chatId }}",
+              "type": "string"
+            },
+            {
+              "id": "daa40dea-9b3c-49a7-8ca0-ca07d5ee3968",
+              "name": "sessionId",
+              "value": "={{ $('Normalizar entrada multicanal').item.json.sessionId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1344,
+        80
+      ],
+      "id": "6ff90e6c-6e59-46e2-8e84-262cac9a05ee",
+      "name": "Preparar solicitud de aclaración"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "47b8c236-e3d3-4c71-9753-79b1b0079c8e",
+              "name": "accion",
+              "value": "={{ $json.output.accion }}",
+              "type": "string"
+            },
+            {
+              "id": "c5f8dee8-6109-4a59-8470-28e9b99e9e06",
+              "name": "respuestaFinal",
+              "value": "={{ $json.output.respuesta }}",
+              "type": "string"
+            },
+            {
+              "id": "6cf0507d-91eb-4e3e-ab91-a7248db0ebf0",
+              "name": "motivo",
+              "value": "={{ $json.output.motivo }}",
+              "type": "string"
+            },
+            {
+              "id": "6b0229c2-156a-4218-93fc-733292aa8d1f",
+              "name": "confianza",
+              "value": "={{ $json.output.confianza }}",
+              "type": "number"
+            },
+            {
+              "id": "419b5065-56f2-4820-a3ae-d200a6b7da07",
+              "name": "canal",
+              "value": "={{ $('Normalizar entrada multicanal').item.json.canal }}",
+              "type": "string"
+            },
+            {
+              "id": "72cc451f-c6b4-419b-8f86-d610f1f7ca65",
+              "name": "chatId",
+              "value": "={{ $('Normalizar entrada multicanal').item.json.chatId }}",
+              "type": "string"
+            },
+            {
+              "id": "0c6a416a-9d62-4946-aab2-6d4e5d02329d",
+              "name": "sessionId",
+              "value": "={{ $('Normalizar entrada multicanal').item.json.sessionId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1344,
+        288
+      ],
+      "id": "eded1436-ad8e-4f13-b5c9-f03ec31d9d08",
+      "name": "Preparar derivación humana"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const telegram = $json.message ?? null;\nconst body = $json.body ?? {};\n\nconst esTelegram = telegram !== null;\n\nconst textoRecibido = esTelegram\n  ? (telegram.text ?? '')\n  : (body.message ?? body.question ?? body.text ?? '');\n\nconst sessionId = esTelegram\n  ? String(telegram.chat?.id ?? '')\n  : String(body.sessionId ?? $execution.id);\n\nconst chatId = esTelegram\n  ? String(telegram.chat?.id ?? '')\n  : '';\n\nreturn {\n  json: {\n    chatInput: String(textoRecibido).trim(),\n    sessionId,\n    chatId,\n    canal: esTelegram ? 'telegram' : 'webhook'\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        144,
+        16
+      ],
+      "id": "8e5bd961-13b7-459e-80a9-6c6570c44173",
+      "name": "Normalizar entrada multicanal"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "476d9a3b-1aca-4748-bf36-eaf3a80bbf75",
+              "leftValue": "={{ $json.canal }}",
+              "rightValue": "telegram",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1520,
+        -48
+      ],
+      "id": "e21f4a33-2da5-429f-af61-68022742b7a7",
+      "name": "Canal - Telegram"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "asistente-proceso-tecnologico",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        -48,
+        -112
+      ],
+      "id": "7deb9899-163d-4a3e-aafc-3bdc2bb9c56c",
+      "name": "Entrada Webhook",
+      "webhookId": "1f95bb14-bdc5-42d6-9142-adaf02829aac"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{\n  {\n    ok: true,\n    accion: $json.accion,\n    respuesta: $json.respuestaFinal,\n    confianza: $json.confianza,\n    sessionId: $json.sessionId\n  }\n}}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1744,
+        48
+      ],
+      "id": "add55c44-b6c9-48b7-8201-f24996022caf",
+      "name": "Responder Webhook"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "9a49e3ed-9756-4cb7-87a2-35d18d12130b",
+              "leftValue": "={{ $json.canal }}",
+              "rightValue": "telegram",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        176,
+        336
+      ],
+      "id": "7a09fb03-bdcb-43a0-926a-cdd00f94b2d6",
+      "name": "Canal inválido - Telegram"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{\n  {\n    ok: false,\n    error: 'MENSAJE_REQUERIDO',\n    mensaje: 'El campo message es obligatorio y debe contener texto.',\n    sessionId: $json.sessionId\n  }\n}}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        400,
+        432
+      ],
+      "id": "4746434d-2fa8-436a-90e6-a2554c72dd31",
+      "name": "Responder Webhook - entrada inválida"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_proceso_tecnologico": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini": {
+      "ai_embedding": [
+        [
+          {
+            "node": "consultar_proceso_tecnologico",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalizar entrada multicanal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar entrada Telegram": {
+      "main": [
+        []
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Decisión - RESPONDER",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar mensaje de texto": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Canal inválido - Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Estructurar decisión del agente": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decisión - RESPONDER": {
+      "main": [
+        [
+          {
+            "node": "Preparar respuesta respaldada",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Decisión - ACLARAR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar respuesta respaldada": {
+      "main": [
+        [
+          {
+            "node": "Canal - Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decisión - ACLARAR": {
+      "main": [
+        [
+          {
+            "node": "Preparar solicitud de aclaración",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar derivación humana",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar solicitud de aclaración": {
+      "main": [
+        [
+          {
+            "node": "Canal - Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar derivación humana": {
+      "main": [
+        [
+          {
+            "node": "Canal - Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar entrada multicanal": {
+      "main": [
+        [
+          {
+            "node": "Validar mensaje de texto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canal - Telegram": {
+      "main": [
+        [
+          {
+            "node": "Enviar mensaje Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Entrada Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalizar entrada multicanal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canal inválido - Telegram": {
+      "main": [
+        [
+          {
+            "node": "Informar mensaje no compatible",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder Webhook - entrada inválida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "a2e9a702-6211-4b61-96c8-b8b937d3c4d9",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c2ca85ba99ee2f9f98f7051dfbd6324d4bf5b1255c88fba3ac175c4f5e924c9c"
+  },
+  "nodeGroups": [],
+  "id": "YLvsUdZra5a3WCJt",
+  "tags": []
+}
